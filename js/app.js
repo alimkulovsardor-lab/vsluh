@@ -234,6 +234,7 @@ function settings(){
  const d=dialog(`<h2>Настройки</h2>
  <div class="stack tight"><b>Акцент диктора</b>${accBtns()}<div class="row"><button class="btn" id="tst">Проверить звук</button><span class="mut sm" id="tsr" aria-live="polite"></span></div></div>
  <div class="stack tight"><b>ИИ и микрофон</b><div class="row"><button class="btn" id="kb">${KEYS.g||KEYS.q?'ИИ включён, изменить ключ':'Подключить бесплатный ИИ'}</button><button class="btn" id="mt">Проверить микрофон</button></div><p class="mut sm" id="mtr" aria-live="polite"></p></div>
+ ${isApp()?'':'<div class="stack tight"><b>Ярлык на телефоне или компьютере</b><button class="btn" id="insd" style="justify-self:start">Установить приложение</button></div>'}
  <label>Длительность урока<select id="sl">${[5,10,15,20,30,45,60].map(n=>`<option value="${n}" ${n==S.len?'selected':''}>${n} минут</option>`)}</select></label>
  <label>Напоминать каждый день в<input type="time" id="sr" value="${esc(S.remAt)}" required></label>
  <div class="row"><button class="btn" id="cal">Добавить в календарь</button><button class="btn" id="ntf">${S.remOn?'Выключить в браузере':'Включить в браузере'}</button></div>
@@ -242,6 +243,7 @@ function settings(){
  <label>Скорость речи<select id="ss">${[[.6,'Очень медленно'],[.75,'Медленно'],[.85,'Спокойно'],[1,'Обычно']].map(([v,t])=>`<option value="${v}" ${v==S.rate?'selected':''}>${t}</option>`)}</select></label>
  <label>Оформление<select id="st">${[['','Как в системе'],['light','Светлое'],['dark','Тёмное']].map(([v,t])=>`<option value="${v}" ${v==S.theme?'selected':''}>${t}</option>`)}</select></label>
  <button class="btn pri" data-x>Готово</button>`);
+ if($('#insd'))$('#insd').onclick=installApp;
  $('#tst').onclick=async()=>{const r=$('#tsr');r.textContent='Играет…';await speak('Hello! This is my voice.');if(r.isConnected)r.textContent={rec:'Звук работает: диктор приложения. Если тихо, прибавьте громкость и выключите беззвучный режим.',dev:'Звук работает: голос устройства.',gem:'Звук работает: голос Gemini.'}[lastSrc]||'Звука нет. Откройте приложение по ссылке в Chrome или Safari.'};
  $('#kb').onclick=()=>keyDialog();$('#mt').onclick=async()=>{const r=$('#mtr');r.textContent='Скажите любую фразу по-английски…';try{const a=await listen(t=>r.textContent=t);r.textContent='Микрофон работает. Услышал: '+a[0]}catch(e){r.textContent=typeof e=='string'&&e||'Не получилось. Попробуйте ещё раз.'}};
  $('#sl').onchange=e=>{const used=S.len*60-S.left;S.len=+e.target.value;S.left=used>1&&S.len*60>used?S.len*60-used:S.len*60;save();if(!location.hash.replace(/^#(home)?/,''))route();else paintTimer()};
@@ -272,6 +274,7 @@ function vHome(){
  V.innerHTML=`<div class="stack">
  <section class="lead"><p>${hi}${p.name?', '+esc(p.name):''}${st?`. ${st} ${plural(st,'день','дня','дней')} подряд`:''}</p><h1>${S.chat.length?'Продолжим урок?':'Сегодня поговорим по-английски'}</h1><p>${S.accent=='gb'?'Учитель Оливер подберёт':'Учительница Эмма подберёт'} тему, задания и фильм под ваш уровень.</p><div class="row"><a class="btn pri" href="#teacher">${S.chat.length?'Продолжить урок':'Начать урок с учителем'}</a><button class="btn" id="go"></button></div></section>
  <div class="row between"><div class="row"><span class="mut">Мой уровень</span>${levelChips()}</div>${accBtns()}</div>
+ ${isApp()?'':'<button class="insb" id="insb"><img src="img/icon-192.png" alt=""><span><b>Поставить ярлык «Вслух»</b><span class="mut">Откроется одним нажатием, как обычное приложение</span></span></button>'}
  <h2 class="sec">Посмотреть сегодня</h2><div class="pg">${show.map(c=>vc('#watch-'+c.id,poster(c),c.k=='film'?c.t:SER[c.by].t+': '+c.t,dur(c.m)+', двойные субтитры')).join('')}${[0,1].map(i=>yt[(dn+i)%yt.length]).map(y=>vc('#watch-y_'+y[2],`https://i.ytimg.com/vi/${y[2]}/mqdefault.jpg`,y[3],y[4])).join('')}</div>
  <h2 class="sec">Занятия на 15 минут</h2><div class="list">
  ${due?`<a class="item" href="#cards"><span><b>Повторить слова</b><span class="mut">${due} ${plural(due,'карточка','карточки','карточек')}</span></span><span class="mut">2 мин</span></a>`:''}
@@ -280,7 +283,7 @@ function vHome(){
  <a class="item" href="#tasks-${l.id}"><span><b>Урок: ${l.t}</b><span class="mut">Правило и 8 заданий</span></span>${doneMark('l-'+l.id)||'<span class="mut">5 мин</span>'}</a>
  <a class="item" href="#books-${b.id}"><span><b>Чтение: ${esc(b.ru)}</b><span class="mut" lang="en">${esc(b.t)}</span></span>${doneMark('b-'+b.id)||'<span class="mut">5 мин</span>'}</a></div>
  <h2 class="sec">Минуты на этой неделе</h2><div class="panel week">${week}</div></div>`;
- const paintGo=()=>{const x=$('#go');if(x)x.textContent=run?`Пауза ${mmss(S.left)}`:`Таймер на ${S.len} мин`};paintGo();$('#go').onclick=()=>{toggleRun();paintGo()};
+ const paintGo=()=>{const x=$('#go');if(x)x.textContent=run?`Пауза ${mmss(S.left)}`:`Таймер на ${S.len} мин`};if($('#insb'))$('#insb').onclick=installApp;paintGo();$('#go').onclick=()=>{toggleRun();paintGo()};
 }
 function vLearn(){const nW=Object.keys(S.words).length,due=dueWords().length,n=(a,p)=>a.filter(x=>S.done[p+x.id]!=null).length;
  const T=[['talk','Диалоги','Говорите с диктором в готовых ситуациях',`${n(DIALOGS,'d-')} из ${DIALOGS.length}`],['tasks','Грамматика','Правило, перевод, диктант, ответ голосом',`${n(LESSONS,'l-')} из ${LESSONS.length}`],['books','Книги и статьи','Короткие тексты с переводом и классика целиком',`${n(BOOKS,'b-')} из ${BOOKS.length}`],['accent','Произношение','Трудные звуки, американский и британский',`${SOUNDS.length} тем`],['cards','Мои слова','Карточки с повторением в нужный день',nW?`${nW}, сегодня ${due}`:'Пока пусто']];
@@ -796,6 +799,20 @@ function vGames(id){
  function voice(){const q=pool().slice(0,10);let i=0;const show=()=>{if(!alive())return;if(i>=q.length)return end();const w=q[i];A.innerHTML=`<p class="mut">Слово ${i+1} из ${q.length}</p><div class="sayw">${w[2]?`<span>${w[2]}</span>`:''}<b>${esc(w[1])}</b></div><div id="mic"></div><div id="fb" class="stack"></div><button class="btn quiet" id="sk" style="justify-self:center">Не знаю</button>`;
    const fin=(ok,h)=>{$('#fb').innerHTML=`<div class="fb ${ok?'ok':'no'}"><b>${ok?'Верно':'Правильный ответ'}</b><p lang="en">${esc(w[0])}</p>${h?`<p class="mut">Прозвучало: ${esc(h)}</p>`:''}</div>`;$('#mic').hidden=$('#sk').hidden=true;if(ok)pts(5);i++;speak(w[0]).then(()=>setTimeout(show,700))};
    $('#sk').onclick=()=>{stopRec();fin(false)};micBox($('#mic'),a=>{const t=norm(w[0]).join(' ');fin(a.some(x=>(' '+norm(x).join(' ')+' ').includes(' '+t+' ')),a[0])},'Назовите по-английски')};show()}
+}
+/* ---------- Ярлык: установка на телефон и компьютер ---------- */
+let instEv=null;const isApp=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e});
+addEventListener('appinstalled',()=>{instEv=null;const b=$('#insb');if(b)b.hidden=true;toast('Готово. «Вслух» теперь среди ваших приложений')});
+if('serviceWorker' in navigator&&location.protocol=='https:'||location.hostname=='localhost')navigator.serviceWorker.register('sw.js').catch(()=>{});
+async function installApp(){
+ if(instEv){const e=instEv;instEv=null;e.prompt();try{await e.userChoice}catch(x){}return}
+ const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1,an=/Android/.test(u);
+ const A=ios?['Телефон или планшет Apple',['Откройте сайт в Safari.','Нажмите «Поделиться»: квадрат со стрелкой вверх.','Выберите «На экран „Домой“», затем «Добавить».']]
+ :an?['Телефон на Android',['Откройте сайт в Chrome. Если он открыт внутри другого приложения, нажмите ⋮ и «Открыть в Chrome».','Нажмите ⋮ справа вверху.','Выберите «Добавить на главный экран», затем «Установить».']]
+ :['Компьютер',['Откройте сайт в Chrome или Edge.','В Chrome нажмите ⋮, затем «Трансляция, сохранение и отправка» и «Установить страницу как приложение». В Edge нажмите ⋯, «Приложения», «Установить этот сайт как приложение».','Нажмите «Установить». Если ярлыка нет на рабочем столе, найдите «Вслух» в меню «Пуск» и перетащите его на стол.']];
+ dialog(`<h2>Ярлык «Вслух»</h2><p><b>${A[0]}</b></p><ol class="steps">${A[1].map(x=>`<li>${x}</li>`).join('')}</ol><div class="row"><button class="btn" id="cpl">Скопировать ссылку</button><button class="btn pri" data-x>Понятно</button></div>`);
+ $('#cpl').onclick=()=>{const l=location.origin+location.pathname;navigator.clipboard?navigator.clipboard.writeText(l).then(()=>toast('Ссылка скопирована')).catch(()=>toast(l)):toast(l)};
 }
 
 /* ---------- Навигация ---------- */
